@@ -107,3 +107,8 @@ uint32_t DELAYED_COPY_CODE(a2dvi_scanline_errors)(void)
 {
     return dvi0.scanline_errors;
 }
+
+uint32_t DELAYED_COPY_CODE(a2dvi_late_scanline_counter)(void)
+{
+    return dvi0.late_scanline_ctr;
+}

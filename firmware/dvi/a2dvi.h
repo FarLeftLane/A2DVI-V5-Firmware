@@ -27,3 +27,4 @@ SOFTWARE.
 void     a2dvi_dvi_enable     (uint32_t video_mode);
 void     a2dvi_loop           (void);
 uint32_t a2dvi_scanline_errors(void);
+uint32_t a2dvi_late_scanline_counter(void);

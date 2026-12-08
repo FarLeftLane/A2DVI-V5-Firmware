@@ -154,17 +154,29 @@ void DELAYED_COPY_CODE(update_debug_monitor)(void)
             ((uint32_t*)line1)[i] = 0xA0A0A0A0;
         }
 
-        // program counter
-        copy_str(&line2[0], "PC:");
-        int2hex(&line2[3], last_address_pc, 4);
+        if ((a2dvi_scanline_errors() == 0) && (a2dvi_late_scanline_counter() == 0))
+        {
+            // program counter
+            copy_str(&line2[0], "PC:");
+            int2hex(&line2[3], last_address_pc, 4);
 
-        // recent stack access
-        copy_str(&line2[8], "S:");
-        int2hex(&line2[10], last_address_stack, 3);
+            // recent stack access
+            copy_str(&line2[8], "S:");
+            int2hex(&line2[10], last_address_stack, 3);
 
-        // recent zero-page access
-        copy_str(&line2[14], "ZP:");
-        int2hex(&line2[17], last_address_zp, 2);
+            // recent zero-page access
+            copy_str(&line2[14], "ZP:");
+            int2hex(&line2[17], last_address_zp, 2);
+        }
+        else
+        {
+            //  If we have any DVI errors, show them instead
+            copy_str(&line2[0], "S:");
+            int2hex(&line2[2], a2dvi_scanline_errors(), 6);
+
+            copy_str(&line2[2 + 6 + 1], "L:");
+            int2hex(&line2[2 + 6 + 1 + 2], a2dvi_late_scanline_counter(), 6);
+        }
 
         if (IS_IFLAG(IFLAGS_TEST))
         {
