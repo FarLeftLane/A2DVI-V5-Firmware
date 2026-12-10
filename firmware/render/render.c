@@ -344,7 +344,6 @@ void DELAYED_COPY_CODE(render_loop)()
         else if (is_SHGR)
         {
             render_shr_mem(&aux_memory[0x02000], 0, 200);
-            encode_shr_palette(&aux_memory[0x02000]);
         }
         else
         {

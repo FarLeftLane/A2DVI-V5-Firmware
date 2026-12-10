@@ -58,6 +58,16 @@ struct dvi_inst {
 	// enable/disable scan line emulation (alternating blank lines)
 	uint8_t scanline_emulation;
 
+	//	Apple IIgs vertical scanline counter and buffers
+	//	Architecturally this doesn't fit well here, but I didn't 
+	//	want the overhad of a call back
+	uint32_t vert_line_count;
+	uint32_t last_line;
+	uint8_t* src_scb;
+	uint8_t* dest_scb;
+	uint32_t* src_palette;
+	uint32_t* dest_palette;
+
 	// Encoded scanlines:
 	queue_t q_tmds_valid;
 	queue_t q_tmds_free;

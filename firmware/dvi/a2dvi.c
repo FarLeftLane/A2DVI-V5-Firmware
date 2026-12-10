@@ -34,6 +34,7 @@ SOFTWARE.
 #include "util/dmacopy.h"
 #include "config/config.h"
 #include "debug/debug.h"
+#include "applebus/buffers.h"
 
 #define DVI_SERIAL_CONFIG pico_a2dvi_cfg
 
@@ -76,6 +77,13 @@ void DELAYED_COPY_CODE(a2dvi_dvi_enable)(uint32_t video_mode)
     DVI_INIT_RESOLUTION(p_dvi_timing->h_active_pixels);
     dvi0.timing = p_dvi_timing;
     dvi0.ser_cfg = &DVI_SERIAL_CONFIG;
+    
+    //  Setup the buffers for IIgs video
+    dvi0.src_scb = &(aux_memory[0x9D00]);                       //  SCBs
+    dvi0.dest_scb = s_cached_scbs;
+    dvi0.src_palette = (uint32_t *)(&(aux_memory[0x9E00]));     //  Palettes
+    dvi0.dest_palette = s_cached_palettes;
+
     dvi_init(&dvi0, spinlock1, spinlock2);
     dvi_register_irqs_this_core(&dvi0, DMA_IRQ_0);
     dvi_start(&dvi0);
@@ -111,4 +119,14 @@ uint32_t DELAYED_COPY_CODE(a2dvi_scanline_errors)(void)
 uint32_t DELAYED_COPY_CODE(a2dvi_late_scanline_counter)(void)
 {
     return dvi0.late_scanline_ctr;
+}
+
+uint32_t DELAYED_COPY_CODE(a2dvi_get_vert_line_count)(void)
+{
+    return dvi0.vert_line_count;
+}
+
+void DELAYED_COPY_CODE(a2dvi_set_vert_line_count)(uint32_t in_value)
+{
+    dvi0.vert_line_count = in_value;
 }

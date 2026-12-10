@@ -54,6 +54,8 @@ extern volatile uint8_t  cardslot;
 
 extern uint8_t apple_memory[MAX_ADDRESS];
 extern uint8_t aux_memory[MAX_ADDRESS];
+extern uint8_t s_cached_scbs[200];
+extern uint32_t s_cached_palettes[(200*(16*2))/4];     //  200 32-byte palettes
 
 extern uint8_t status_line[4*40]; // 4 rows of 40 columns
 
@@ -80,24 +82,27 @@ extern volatile uint32_t internal_flags;
 #define SOFTSW_MIX_MODE       0x00000002ul
 #define SOFTSW_HIRES_MODE     0x00000004ul
 #define SOFTSW_MODE_MASK      0x00000007ul
-#define SOFTSW_PAGE_2         0x00000008ul
 
 // Apple IIe/c/gs softswitches
-#define SOFTSW_INTCXROM       0x00000010ul      //  Aligns with $C068 << SW_STATE_REGISTER_SHIFT
-//                            0x00000020ul
-//                            0x00000040ul
-//                            0x00000080ul
-#define SOFTSW_80STORE        0x00000100ul
-#define SOFTSW_AUX_READ       0x00000200ul
-#define SOFTSW_AUX_WRITE      0x00000400ul
-#define SOFTSW_AUXZP          0x00000800ul
+#define SOFTSW_80STORE        0x00000008ul      //  C001, C000, C018
+
+#define SOFTSW_INTCXROM       0x00000010ul      //  (0) NA INTCXROM Aligns with $C068 << SW_STATE_REGISTER_SHIFT
+//                            0x00000020ul      //  (1) NA ROMBANK
+//                            0x00000040ul      //  (2) NA LCBNK2
+//                            0x00000080ul      //  (3) NA RDROM
+#define SOFTSW_AUX_WRITE      0x00000100ul      //  (4) RAMWRT      C005, C004, C014
+#define SOFTSW_AUX_READ       0x00000200ul      //  (5) RAMRD       C003, C002, C013
+#define SOFTSW_PAGE_2         0x00000400ul      //  (6) PAGE2       C055, C054, C01C
+#define SOFTSW_AUXZP          0x00000800ul      //  (7) ALTZP       C009, C008, C016
 
 #define SOFTSW_SLOT3ROM       0x00001000ul
 #define SOFTSW_80COL          0x00002000ul
 #define SOFTSW_ALTCHAR        0x00004000ul
 #define SOFTSW_DGR            0x00008000ul
-#define SOFTSW_MONOCHROME     0x00010000ul      //  Aligns with $C029 << SOFTSW_NEWVID_SHIFT
-//#define SOFTSW_LINEARIZE    0x00020000ul      //  Aligns with $C029 << SOFTSW_NEWVID_SHIFT
+
+#define SOFTSW_MONOCHROME     0x00010000ul      //  Aligns with $C029 SOFTSW_NEWVID_MASK << SOFTSW_NEWVID_SHIFT
+//#define SOFTSW_LINEARIZE    0x00020000ul      //  Aligns with $C029 SOFTSW_NEWVID_MASK << SOFTSW_NEWVID_SHIFT
+#define SOFTSW_SHGR           0x00040000ul      //  Aligns with $C029 SOFTSW_NEWVID_MASK << SOFTSW_NEWVID_SHIFT
 #define SOFTSW_IOUDIS         0x00080000ul
 // Video7-specific soft switches
 #define SOFTSW_V7_MODE0       0x00000000ul
@@ -112,7 +117,6 @@ extern volatile uint32_t internal_flags;
 //  Apple IIgs
 #define SOFTSW_NEWVID_MASK    0xE0ul            //  b7-5 of $C029 (0x00070000)
 #define SOFTSW_NEWVID_SHIFT   11
-#define SOFTSW_SHGR           0x00040000ul
 
 #define SW_STATE_REG_MASK     0x000000FFul      //  $C068
 #define SW_STATE_REG_SHIFT    4

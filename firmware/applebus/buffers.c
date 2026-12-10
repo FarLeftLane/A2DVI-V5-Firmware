@@ -53,6 +53,8 @@ volatile uint8_t  cardslot;
 
 uint8_t __attribute__((section (".appledata."))) apple_memory[MAX_ADDRESS];
 uint8_t __attribute__((section (".appledata."))) aux_memory[MAX_ADDRESS];
+uint8_t s_cached_scbs[200];                         //  For 3200 mode, we need to remeber the sbb (mode) and the palette data when the line is "displayed"
+uint32_t s_cached_palettes[(200*(16*2))/4];
 
 uint8_t __attribute__((section (".appledata."))) status_line[4*40]; // 4 rows of 40 columns
 

@@ -332,13 +332,13 @@ AUX bank needs to be bigger (2000-A000)
 
 
 //  Computed palettes for drawing
-uint32_t s_320_palette_red[256];                    //  16 x 16
-uint32_t s_320_palette_green[256];
-uint32_t s_320_palette_blue[256];
+uint32_t s_320_palette_red[16];                     //  16 entries
+uint32_t s_320_palette_green[16];
+uint32_t s_320_palette_blue[16];
 
 void DELAYED_COPY_CODE(encode_shr_320_palette)(const uint8_t *in_palette)
 {
-    for (int i = 0; i < 256; i++)
+    for (int i = 0; i < 16; i++)
     {
         uint8_t value = *in_palette++;
         s_320_palette_blue[i] = s_shr_320_to_tmds[value & 0x0F];
@@ -350,103 +350,91 @@ void DELAYED_COPY_CODE(encode_shr_320_palette)(const uint8_t *in_palette)
     }
 }
 
-uint32_t s_640_palette_red[512];                    //  16 x 16 x 2
-uint32_t s_640_palette_green[512];
-uint32_t s_640_palette_blue[512];
+uint32_t s_640_palette_red[32];                     //  16 x 2 entries
+uint32_t s_640_palette_green[32];
+uint32_t s_640_palette_blue[32];
 
 void DELAYED_COPY_CODE(encode_shr_640_palette)(const uint8_t *in_palette)
 {
     int palette_640_index = 0;
 
-    for (int i = 0; i < 16; i++)
+    for (int pixel12 = 0; pixel12 < 16; pixel12++)
     {
-        for (int pixel12 = 0; pixel12 < 16; pixel12++)
-        {
-            int pixel1 = pixel12 >> 2;
-            int pixel2 = pixel12 & 0x03;
+        int pixel1 = pixel12 >> 2;
+        int pixel2 = pixel12 & 0x03;
 
-            pixel1 = (pixel1 + 0x08) * 2;               //  Pallete index
-            pixel2 = (pixel2 + 0x0C) * 2;
+        pixel1 = (pixel1 + 0x08) * 2;               //  Pallete index
+        pixel2 = (pixel2 + 0x0C) * 2;
 
-            //  Green and Blue
-            uint8_t palette1 = in_palette[pixel1];       //  Fetch the Green / Blue palette data
-            uint8_t palette2 = in_palette[pixel2];
+        //  Green and Blue
+        uint8_t palette1 = in_palette[pixel1];       //  Fetch the Green / Blue palette data
+        uint8_t palette2 = in_palette[pixel2];
 
-            //  Blue
-            uint8_t value = ((palette1 & 0x0F) << 4) | (palette2 & 0x0F);
-            s_640_palette_blue[palette_640_index] = s_shr_640_to_tmds[value];
+        //  Blue
+        uint8_t value = ((palette1 & 0x0F) << 4) | (palette2 & 0x0F);
+        s_640_palette_blue[palette_640_index] = s_shr_640_to_tmds[value];
 
-            //  Green
-            palette1 = palette1 >> 4;
-            palette2 = palette2 >> 4;
-            value = ((palette1 & 0x0F) << 4) | (palette2 & 0x0F);
-            s_640_palette_green[palette_640_index] = s_shr_640_to_tmds[value];
+        //  Green
+        palette1 = palette1 >> 4;
+        palette2 = palette2 >> 4;
+        value = ((palette1 & 0x0F) << 4) | (palette2 & 0x0F);
+        s_640_palette_green[palette_640_index] = s_shr_640_to_tmds[value];
 
-            //  Red
-            palette1 = in_palette[pixel1 + 1];
-            palette2 = in_palette[pixel2 + 1];
+        //  Red
+        palette1 = in_palette[pixel1 + 1];
+        palette2 = in_palette[pixel2 + 1];
 
-            value = ((palette1 & 0x0F) << 4) | (palette2 & 0x0F);
-            s_640_palette_red[palette_640_index] = s_shr_640_to_tmds[value];
+        value = ((palette1 & 0x0F) << 4) | (palette2 & 0x0F);
+        s_640_palette_red[palette_640_index] = s_shr_640_to_tmds[value];
 
-            palette_640_index++;
-        }
+        palette_640_index++;
+    }
 
-        for (int pixel34 = 0; pixel34 < 16; pixel34++)
-        {
-            int pixel3 = pixel34 >> 2;
-            int pixel4 = pixel34 & 0x03;
+    for (int pixel34 = 0; pixel34 < 16; pixel34++)
+    {
+        int pixel3 = pixel34 >> 2;
+        int pixel4 = pixel34 & 0x03;
 
-            pixel3 = (pixel3 + 0x00) * 2;
-            pixel4 = (pixel4 + 0x04) * 2;
+        pixel3 = (pixel3 + 0x00) * 2;
+        pixel4 = (pixel4 + 0x04) * 2;
 
-            //  Green and Blue
-            uint8_t palette3 = in_palette[pixel3];       //  Fetch the Green / Blue palette data
-            uint8_t palette4 = in_palette[pixel4];
+        //  Green and Blue
+        uint8_t palette3 = in_palette[pixel3];       //  Fetch the Green / Blue palette data
+        uint8_t palette4 = in_palette[pixel4];
 
-            //  Blue
-            uint8_t value = ((palette3 & 0x0F) << 4) | (palette4 & 0x0F);
-            s_640_palette_blue[palette_640_index] = s_shr_640_to_tmds[value];
+        //  Blue
+        uint8_t value = ((palette3 & 0x0F) << 4) | (palette4 & 0x0F);
+        s_640_palette_blue[palette_640_index] = s_shr_640_to_tmds[value];
 
-            //  Green
-            palette3 = palette3 >> 4;
-            palette4 = palette4 >> 4;
-            value = ((palette3 & 0x0F) << 4) | (palette4 & 0x0F);
-            s_640_palette_green[palette_640_index] = s_shr_640_to_tmds[value];
+        //  Green
+        palette3 = palette3 >> 4;
+        palette4 = palette4 >> 4;
+        value = ((palette3 & 0x0F) << 4) | (palette4 & 0x0F);
+        s_640_palette_green[palette_640_index] = s_shr_640_to_tmds[value];
 
-            //  Red
-            palette3 = in_palette[pixel3 + 1];
-            palette4 = in_palette[pixel4 + 1];
+        //  Red
+        palette3 = in_palette[pixel3 + 1];
+        palette4 = in_palette[pixel4 + 1];
 
-            value = ((palette3 & 0x0F) << 4) | (palette4 & 0x0F);
-            s_640_palette_red[palette_640_index] = s_shr_640_to_tmds[value];
+        value = ((palette3 & 0x0F) << 4) | (palette4 & 0x0F);
+        s_640_palette_red[palette_640_index] = s_shr_640_to_tmds[value];
 
-            palette_640_index++;
-        }
-
-        in_palette = in_palette + (16 * 2);
+        palette_640_index++;
     }
 }
 
-void DELAYED_COPY_CODE(encode_shr_palette)(uint8_t* in_line_mem)
+void DELAYED_COPY_CODE(render_shr_320_line_mem)(const uint8_t *in_line_mem, int in_line)
 {
-    //  Encode both, incase they are needed
-    encode_shr_320_palette(&(in_line_mem[(0x9E00 - 0x2000)]));
-    encode_shr_640_palette(&(in_line_mem[(0x9E00 - 0x2000)]));
-}
+    encode_shr_320_palette((uint8_t *)&(s_cached_palettes[in_line * 8]));
 
-void DELAYED_COPY_CODE(render_shr_320_line_mem)(const uint8_t *in_line_mem, int in_palette_index)
-{
     dvi_get_scanline(tmdsbuf);
     dvi_scanline_rgb640(tmdsbuf, tmdsbuf_red, tmdsbuf_green, tmdsbuf_blue);
-
-    in_palette_index = in_palette_index * 16;
 
     for (uint x = 0; x < 160; x++)
     {
         uint8_t value = *in_line_mem++;
-        uint32_t pixel1 = (value >> 4) + in_palette_index;
-        uint32_t pixel2 = (value & 0x0F) + in_palette_index;
+        uint32_t pixel1 = (value >> 4);
+        uint32_t pixel2 = (value & 0x0F);
         
         *(tmdsbuf_red++) = s_320_palette_red[pixel1];
         *(tmdsbuf_green++) = s_320_palette_green[pixel1];
@@ -460,12 +448,12 @@ void DELAYED_COPY_CODE(render_shr_320_line_mem)(const uint8_t *in_line_mem, int 
     dvi_send_scanline(tmdsbuf);
 }
 
-void DELAYED_COPY_CODE(render_shr_320_fill_line_mem)(const uint8_t *in_line_mem, int in_palette_index)
+void DELAYED_COPY_CODE(render_shr_320_fill_line_mem)(const uint8_t *in_line_mem, int in_line)
 {
+    encode_shr_320_palette((uint8_t *)&(s_cached_palettes[in_line * 8]));
+
     dvi_get_scanline(tmdsbuf);
     dvi_scanline_rgb640(tmdsbuf, tmdsbuf_red, tmdsbuf_green, tmdsbuf_blue);
-
-    in_palette_index = in_palette_index * 16;
 
     uint32_t last_pixel = ((*in_line_mem) >> 4);
 
@@ -485,8 +473,8 @@ void DELAYED_COPY_CODE(render_shr_320_fill_line_mem)(const uint8_t *in_line_mem,
         else
             last_pixel = pixel2;
         
-        pixel1 = pixel1 + in_palette_index;
-        pixel2 = pixel2 + in_palette_index;
+        pixel1 = pixel1;
+        pixel2 = pixel2;
 
         *(tmdsbuf_red++) = s_320_palette_red[pixel1];
         *(tmdsbuf_green++) = s_320_palette_green[pixel1];
@@ -500,9 +488,9 @@ void DELAYED_COPY_CODE(render_shr_320_fill_line_mem)(const uint8_t *in_line_mem,
     dvi_send_scanline(tmdsbuf);
 }
 
-void DELAYED_COPY_CODE(render_shr_640_line_mem)(const uint8_t *in_line_mem, int in_palette_index)
+void DELAYED_COPY_CODE(render_shr_640_line_mem)(const uint8_t *in_line_mem, int in_line)
 {
-    in_palette_index = in_palette_index * 32;
+    encode_shr_640_palette((uint8_t *)&(s_cached_palettes[in_line * 8]));
 
     dvi_get_scanline(tmdsbuf);
     dvi_scanline_rgb640(tmdsbuf, tmdsbuf_red, tmdsbuf_green, tmdsbuf_blue);
@@ -510,8 +498,8 @@ void DELAYED_COPY_CODE(render_shr_640_line_mem)(const uint8_t *in_line_mem, int 
     for (uint x = 0; x < 160; x++)
     {
         uint8_t value = *in_line_mem++;
-        uint32_t pixel12 = (value >> 4) + in_palette_index;
-        uint32_t pixel34 = (value & 0x0F) + in_palette_index + 16;
+        uint32_t pixel12 = (value >> 4);
+        uint32_t pixel34 = (value & 0x0F) + 16;
         
         *(tmdsbuf_red++) = s_640_palette_red[pixel12];
         *(tmdsbuf_green++) = s_640_palette_green[pixel12];
@@ -530,19 +518,19 @@ void DELAYED_COPY_CODE(render_shr_mem)(uint8_t* in_line_mem, uint32_t in_start_l
     for(uint32_t line = in_start_line; line < in_end_line; line++)
     {
         const uint8_t *line_mem = (const uint8_t *)(&(in_line_mem[(line * 160)]));
-        uint8_t scanline_control = in_line_mem[(0x9D00 - 0x2000) + line];
+        uint8_t scanline_control = s_cached_scbs[line];
 
         //  High bit set is 640, bit 5 is color fill mode
         if ((scanline_control & 0x80) != 0)
         {
-            render_shr_640_line_mem(line_mem, (scanline_control & 0x0F));
+            render_shr_640_line_mem(line_mem, line);
         }
         else
         {
             if ((scanline_control & 0x20) == 0)
-                render_shr_320_line_mem(line_mem, (scanline_control & 0x0F));
+                render_shr_320_line_mem(line_mem, line);
             else
-                render_shr_320_fill_line_mem(line_mem, (scanline_control & 0x0F));
+                render_shr_320_fill_line_mem(line_mem, line);
         }
     }
 }

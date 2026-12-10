@@ -33,6 +33,7 @@ SOFTWARE.
 #include "config/device_regs.h"
 #include "fonts/textfont.h"
 #include "dvi/tmds.h"
+#include "dvi/a2dvi.h"
 #include "render/render.h"
 #if LIB_TINYUSB_DEVICE
 #include <tusb.h>
@@ -55,6 +56,10 @@ SOFTWARE.
 static uint8_t  romx_unlocked;
 static uint8_t  romx_textbank;
 static bool     ramworks_active;
+
+static uint32_t s_video_vertical_counter = 0;
+#define VERT_HIGH_MASK (0x000003FC)     //  0xFF << 2
+#define VERT_LOW_MASK (0x00000002)      //  0x01 << 1
 
 typedef void (*a2busfunc)(uint32_t value);
 
@@ -347,6 +352,37 @@ static inline void __time_critical_func(apple2_softswitches)(bool is_write, uint
             s_gs_bg_index = (data & 0x0F) * 3;
         }
         break;
+    case 0x2E:
+        if ((IS_IFLAG(IFLAGS_IIGS_REGS)) && (!is_write))
+        {
+            //  $C02E Vertical Counter
+            //  Top 8 bits of a 9 bit counter.  9-bit range is $FA to $1FF with $100 being the first line
+            //  s_video_vertical_counter is the 9=bit counter shifted up by one, this matches the 525 scanlines
+            uint32_t data = DATA_BUS(value);
+
+            s_video_vertical_counter = (s_video_vertical_counter & ~VERT_HIGH_MASK) | (data << 2);
+            //  Compute the dvi_scanline index.  Subtract FA to make it zero based and mask insert it into the dvi count
+            //  There is a potential race here, but it doesn't seem to impact and locking would be bad
+            uint32_t current_line = a2dvi_get_vert_line_count() + (0x000000FA << 1);
+            current_line = (current_line & (~VERT_HIGH_MASK)) | (s_video_vertical_counter & VERT_HIGH_MASK);
+            a2dvi_set_vert_line_count(current_line - (0x000000FA << 1));
+        }
+    break;
+    case 0x2F:
+        if ((IS_IFLAG(IFLAGS_IIGS_REGS)) && (!is_write))
+        {
+            //  $C02F Horizonal Counter
+            //  Top bit is the bottom bit of the 9-bit vertical counter
+            uint32_t data = DATA_BUS(value);
+
+            s_video_vertical_counter = (s_video_vertical_counter & ~VERT_LOW_MASK) | ((data >> (7-1)) & VERT_LOW_MASK);
+            //  Compute the dvi_scanline index.  Subtract FA to make it zero based and mask insert it into the dvi count
+            //  There is a potential race here, but it doesn't seem to impact and locking would be bad
+            uint32_t current_line = a2dvi_get_vert_line_count() + (0x000000FA << 1);
+            current_line = (current_line & (~VERT_LOW_MASK)) | (s_video_vertical_counter & VERT_LOW_MASK);
+            a2dvi_set_vert_line_count(current_line - (0x000000FA << 1));
+        }
+    break;
     case 0x29:
         if (IS_IFLAG(IFLAGS_IIGS_REGS) && (is_write))
         {
@@ -355,7 +391,7 @@ static inline void __time_critical_func(apple2_softswitches)(bool is_write, uint
             //  b6 - 0=IIe 128K map, 1=linear address space
             //  b5 - DHR Mono 0=Color, 1=B&W
             //  b0 - Bank Latch
-            uint_fast8_t data = DATA_BUS(value);
+            uint32_t data = DATA_BUS(value);
 
             soft_switches = (soft_switches & ~(SOFTSW_NEWVID_MASK << SOFTSW_NEWVID_SHIFT)) | (((data) & SOFTSW_NEWVID_MASK) << SOFTSW_NEWVID_SHIFT);
         }
@@ -391,7 +427,7 @@ static inline void __time_critical_func(apple2_softswitches)(bool is_write, uint
             • Bit 6: Controls I/O and language card 
             • Bit 7: Reserved
             */
-            uint_fast8_t data = DATA_BUS(value);
+            uint32_t data = DATA_BUS(value);
 
             s_soft_switches_2 = (s_soft_switches_2 & ~(SOFTSW2_SHADOW_MASK << SOFTSW2_SHADOW_SHIFT)) | ((data & SOFTSW2_SHADOW_MASK) << SOFTSW2_SHADOW_SHIFT);
         }
@@ -411,7 +447,7 @@ static inline void __time_critical_func(apple2_softswitches)(bool is_write, uint
             • Bit 6 (PAGE2): Selects (1) text page 2, (0) page 1
             • Bit 7 (ALTZP): Selects the (1) main zero page and stack or (0) aux zero page and stack.
             */
-            uint_fast8_t data = DATA_BUS(value);
+            uint32_t data = DATA_BUS(value);
 
             soft_switches = (soft_switches & ~(SW_STATE_REG_MASK << SW_STATE_REG_SHIFT)) | ((data & SW_STATE_REG_MASK) << SW_STATE_REG_SHIFT);
         }

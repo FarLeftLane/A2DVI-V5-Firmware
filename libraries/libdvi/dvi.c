@@ -36,6 +36,8 @@ void __dvi_func(dvi_init)(struct dvi_inst *inst, uint spinlock_tmds_queue, uint 
 	inst->late_scanline_ctr = 0;
 	inst->scanline_emulation = 0;
 	inst->scanline_errors = 0;
+	inst->vert_line_count = 0;			//	Used for 3200 mode
+	inst->last_line = 0;				//	Used for 3200 mode
 	inst->tmds_buf_release_next = NULL;
 	inst->tmds_buf_release = NULL;
 	queue_init_with_spinlock(&inst->q_tmds_valid,   sizeof(void*),  8, spinlock_tmds_queue);
@@ -115,6 +117,44 @@ void __dvi_func(dvi_unregister_irqs)(struct dvi_inst *inst, uint irq_num)
 		hw_write_masked(&dma_hw->inte1, 0, mask_all_channels);
 		dma_irq_privdata[1] = 0;
 		//irq_set_exclusive_handler(DMA_IRQ_1, 0);
+	}
+}
+
+static inline void __attribute__((always_inline)) _dvi_scanline_complete(struct dvi_inst *inst) {
+	//	525 would need to change for >480 lines
+	uint32_t line = (inst->vert_line_count + 1) % 525;
+	inst->vert_line_count = line;
+
+	//	divide by 2 as we line double
+	line = line >> 1;
+	uint32_t last_line = inst->last_line;
+	if (line != last_line)
+	{
+		uint32_t line_index = (line - 8);								//	We need to be a little behind (8 vs 6)
+
+		if ((line_index >= 0) && (line_index < (200)))					//	Clamp to 0-199 (200 lines)
+		{
+			uint8_t scb = inst->src_scb[line_index];					//	Cache the SCB
+			inst->dest_scb[line_index] = scb;
+
+			uint32_t palette_index = (scb & 0x0000000F) * 8;			//	Get the palette index.  8 = 16x2 / 4
+
+			uint32_t *src = &(inst->src_palette[palette_index]);
+			uint32_t *dest = &(inst->dest_palette[line_index * 8]);		//	8 = 16*2 / 4
+
+			//	Copy 32 bytes of palette to the cache
+			*dest++ = *src++;
+			*dest++ = *src++;
+			*dest++ = *src++;
+			*dest++ = *src++;
+
+			*dest++ = *src++;
+			*dest++ = *src++;
+			*dest++ = *src++;
+			*dest++ = *src++;
+		}
+
+		inst->last_line = line;
 	}
 }
 
@@ -273,9 +313,11 @@ static void __dvi_func(dvi_dma_irq_handler)(struct dvi_inst *inst)
 			if (tmdsbuf) {
 				dvi_update_scanline_data_dma(inst->timing, tmdsbuf, &inst->dma_list_active);
 				_dvi_load_dma_op(inst->dma_cfg, &inst->dma_list_active);
+				_dvi_scanline_complete(inst);
 			}
 			else {
 				_dvi_load_dma_op(inst->dma_cfg, &inst->dma_list_error);
+				_dvi_scanline_complete(inst);
 			}
 #if 0
 			if (inst->scanline_callback && inst->timing_state.v_ctr % DVI_VERTICAL_REPEAT == DVI_VERTICAL_REPEAT - 1) {
@@ -285,11 +327,13 @@ static void __dvi_func(dvi_dma_irq_handler)(struct dvi_inst *inst)
 			break;
 		case DVI_STATE_SYNC:
 			_dvi_load_dma_op(inst->dma_cfg, &inst->dma_list_vblank_sync);
+			_dvi_scanline_complete(inst);
 			break;
 		//case DVI_STATE_FRONT_PORCH:
 		//case DVI_STATE_BACK_PORCH:
 		default:
 			_dvi_load_dma_op(inst->dma_cfg, &inst->dma_list_vblank_nosync);
+			_dvi_scanline_complete(inst);
 			break;
 	}
 }

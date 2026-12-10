@@ -145,7 +145,7 @@ static inline void abus_addr_program_set_config(PIO pio, uint sm, pio_sm_config 
     wait 1 pin M2SEL_PIN_OFFSET [8]      // wait for M2SEL high (pin is an offset from GPIO_IN_ADDR_BASE)
 
 .wrap_target
-    in NULL, IN_ADDR_TOP_PAD    [10]     // Pad with zeros (3 bits)
+    in NULL, IN_ADDR_TOP_PAD    [13]     // Pad with zeros (3 bits)
 
     wait 0 pin M2SEL_PIN_OFFSET          // wait for M2SEL to go low.  M2SEL can stay low for multiple clock cycles
 
@@ -160,7 +160,7 @@ static inline void abus_addr_program_set_config(PIO pio, uint sm, pio_sm_config 
 
     irq prev IRQ_WRITE                   // set 'write' IRQ.  IRQ_WRITE is being waited on in PIO2 SM0 (program abus_write), so we signal prev (PIO0->PIO2)
 
-    wait 0 pin PHI0_PIN_OFFSET  [31]     // wait for PHI0 to go low and then delay at least 140 ns (38 cycles at 270Mhz)  currently 42 cycles
+    wait 0 pin PHI0_PIN_OFFSET  [31]     // wait for PHI0 to go low and then delay at least 160 ns (43.2 cycles at 270Mhz)  currently 44 cycles
 .wrap
 
 % c-sdk {

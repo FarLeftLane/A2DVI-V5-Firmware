@@ -23,6 +23,8 @@ SOFTWARE.
 */
 
 #include <pico.h>
+#include <ctype.h>
+#include <string.h>
 
 #include "applebus/abus.h"
 #include "applebus/buffers.h"
@@ -88,6 +90,19 @@ void DELAYED_COPY_CODE(centerY)(uint32_t y, const char* pMsg, TPrintMode PrintMo
         x++;
     x = 20-(x>>1);
     printXY(x, y, pMsg, PrintMode);
+}
+
+void DELAYED_COPY_CODE(centerYUpper)(uint32_t y, const char* pMsg, TPrintMode PrintMode)
+{
+    char msg[256];
+    strncpy(msg, pMsg, sizeof(msg));
+    msg[sizeof(msg)-1] = 0;
+
+    uint32_t x = 0;
+    while (pMsg[x] != 0)
+        msg[x] = toupper(pMsg[x++]);
+    
+    centerY(y, msg, PrintMode);
 }
 
 void DELAYED_COPY_CODE(printXY)(uint32_t x, uint32_t line, const char* pMsg, TPrintMode PrintMode)
@@ -187,6 +202,7 @@ char DELAYED_COPY_DATA(MachineNames)[] =
     "AGAT9\0"
     "BASIS\0"
     "PRAVETZ\0"
+    "APPLE IIGS\0"
     "\0"
 };
 
@@ -358,7 +374,7 @@ void DELAYED_COPY_CODE(showTitle)(TPrintMode PrintMode)
         clearLine(23, PrintMode);
     }
 
-    centerY( 0, TitleFirmware,                   PrintMode);
+    centerYUpper( 0, TitleFirmware,              PrintMode);
     centerY(22, TitleCopyright,                  PrintMode);
     centerY(23, TitleGitHub[MenuSubTitleToggle], PrintMode);
 }
