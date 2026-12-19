@@ -409,7 +409,7 @@ void config_load_defaults(void)
     SET_IFLAG(0, IFLAGS_RAMWORKS);
     SET_IFLAG(0, IFLAGS_PAL);
 
-    cfg_scanline_mode       = ScanlinesMonochrome;
+    cfg_scanline_mode       = ScanlinesOff;
     cfg_video_mode          = Dvi720x480;
     cfg_color_style         = 2; // improved
     color_mode              = COLOR_MODE_BW;
